@@ -1,6 +1,7 @@
 import postgres from "postgres";
 // KYC schema lives in setup() below (bank_kyc_applications, bank_kyc_history).
 import bcrypt from "bcryptjs";
+import { accountDisplayName } from "./money";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let sqlInstance: any = null;
@@ -10,7 +11,11 @@ export function getSql(): any {
   if (!sqlInstance) {
     const url = process.env["DATABASE_URL"];
     if (!url) throw new Error("DATABASE_URL is not set");
-    sqlInstance = postgres(url, { max: 1, connect_timeout: 10, idle_timeout: 20 });
+    sqlInstance = postgres(url, {
+      max: 1, connect_timeout: 10, idle_timeout: 20,
+      // Default account names ("US Dollar Checking") are shown in the current site currency.
+      transform: { row: { from: (row: any) => { if (typeof row.nickname === "string") row.nickname = accountDisplayName(row.nickname); return row; } } },
+    });
   }
   return sqlInstance;
 }

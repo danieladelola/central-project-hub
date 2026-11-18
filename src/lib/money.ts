@@ -56,6 +56,11 @@ export function currencyName(code?: string | null, plural = false): string {
   const c = SITE_CURRENCIES.find((x) => x.code === cc(code));
   return c ? (plural ? c.plural : c.name) : cc(code);
 }
+/** Account names that start with a site currency name (e.g. "US Dollar Checking") follow the current site currency. */
+const NAME_PREFIX = new RegExp(`^(${SITE_CURRENCIES.map((c) => c.name).join("|")})(?=\\s|$)`);
+export function accountDisplayName(name: string): string {
+  return typeof name === "string" ? name.replace(NAME_PREFIX, currencyName("USD")) : name;
+}
 export function currencySymbol(code?: string | null): string {
   return SYMBOLS[cc(code)] ?? cc(code) + " ";
 }

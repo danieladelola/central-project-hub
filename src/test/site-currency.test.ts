@@ -44,3 +44,16 @@ describe("site-wide currency chosen by admin", () => {
     expect(g.safeParse({ currency: "EUR", exchangeRate: 0 }).success).toBe(false);
   });
 });
+
+describe("account names follow site currency", () => {
+  it("renames default US Dollar accounts when site is EUR or GBP, and back", async () => {
+    const m = await import("@/lib/money");
+    m.setSiteCurrency("EUR", 0.92);
+    expect(m.accountDisplayName("US Dollar Checking")).toBe("Euro Checking");
+    m.setSiteCurrency("GBP", 0.79);
+    expect(m.accountDisplayName("Euro Savings")).toBe("British Pound Savings");
+    m.setSiteCurrency("USD", 1);
+    expect(m.accountDisplayName("British Pound Checking")).toBe("US Dollar Checking");
+    expect(m.accountDisplayName("Holiday fund")).toBe("Holiday fund");
+  });
+});
