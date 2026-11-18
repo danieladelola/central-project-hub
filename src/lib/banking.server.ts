@@ -1,3 +1,4 @@
+import { cc } from "./money";
 import { db } from "./db.server";
 
 export const CURRENCIES = ["USD"] as const;
@@ -84,7 +85,7 @@ export async function createAccount(sqlOrTx: any, userId: number, actorId: numbe
       on conflict (account_number) do nothing returning id, account_number`;
     if (rows[0]) {
       await notify(sqlOrTx, userId, "account_created", "New account opened",
-        `Your ${input.type} account "${input.nickname}" (${input.currency}, ${mask(number)}) is open with a zero balance.`);
+        `Your ${input.type} account "${input.nickname}" (${cc(input.currency)}, ${mask(number)}) is open with a zero balance.`);
       await audit(sqlOrTx, userId, actorId, "account.created", { accountId: rows[0].id, type: input.type, currency: input.currency });
       return rows[0].id as number;
     }
@@ -102,7 +103,7 @@ export async function checkLowBalance(sqlOrTx: any, accountId: number) {
   if (threshold > 0n && avail < threshold && !acc.low_alert_active) {
     await sqlOrTx`update bank_accounts set low_alert_active = true where id = ${accountId}`;
     await notify(sqlOrTx, acc.user_id, "low_balance", "Low available balance",
-      `The available balance on "${acc.nickname}" has fallen below your ${acc.currency} alert threshold.`);
+      `The available balance on "${acc.nickname}" has fallen below your ${cc(acc.currency)} alert threshold.`);
   } else if (acc.low_alert_active && (threshold === 0n || avail >= threshold)) {
     await sqlOrTx`update bank_accounts set low_alert_active = false where id = ${accountId}`;
   }

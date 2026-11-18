@@ -3,6 +3,7 @@ import { getCookie, setCookie, deleteCookie, getRequest } from "@tanstack/react-
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "./db.server";
+import { currencyName } from "./money";
 
 const COOKIE = "uc_session";
 
@@ -93,8 +94,9 @@ export const registerUser = createServerFn({ method: "POST" })
     const { createAccount } = await import("./banking.server");
     const type = data.accountType === "savings" ? "savings" : "checking";
     const label = type === "savings" ? "Savings" : "Checking";
+    // Default account names follow the admin-chosen site currency (stored code stays "USD").
     const currencies: Array<[string, string]> = [
-      ["USD", "US Dollar"],
+      ["USD", currencyName("USD")],
     ];
     await sql.begin(async (tx: any) => {
       const rows = await tx`insert into bank_users (full_name, email, password_hash, phone, country, state, verify_token, account_type, pin_hash, email_verified)
@@ -118,9 +120,8 @@ export const registerUser = createServerFn({ method: "POST" })
     return { ok: true as const, emailSent, verified: false };
   });
 
-const DEFAULT_CURRENCIES: Array<[string, string]> = [
-  ["USD", "US Dollar"],
-];
+// Names follow the admin-chosen site currency at creation time (stored code stays "USD").
+const defaultCurrencies = (): Array<[string, string]> => [["USD", currencyName("USD")]];
 
 async function ensureDefaultAccounts(sql: any, userId: number) {
   const rows = await sql`select account_type from bank_users where id = ${userId}`;
@@ -130,7 +131,7 @@ async function ensureDefaultAccounts(sql: any, userId: number) {
   const existing = await sql`select currency from bank_accounts where user_id = ${userId}`;
   const have = new Set(existing.map((r: any) => r.currency));
   const { createAccount } = await import("./banking.server");
-  for (const [cur, name] of DEFAULT_CURRENCIES) {
+  for (const [cur, name] of defaultCurrencies()) {
     if (!have.has(cur)) {
       await createAccount(sql, userId, userId, { nickname: `${name} ${label}`, type, currency: cur });
     }

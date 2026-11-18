@@ -57,7 +57,7 @@ function AccountsPage() {
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full border-[18px] border-primary-foreground/10" />
         <p className="font-serif text-2xl">Universal Crest</p>
         <p className="mt-1 text-sm text-primary-foreground/80">All accounts are held in {currencyName("USD", true)} ({cc("USD")}).</p>
-        <div className="mt-4 flex flex-wrap gap-1.5">{OPEN_CURRENCIES.map((c) => <span key={c.code} className="rounded-full border border-primary-foreground/25 px-2.5 py-0.5 text-xs font-medium">{c.code}</span>)}</div>
+        <div className="mt-4 flex flex-wrap gap-1.5">{OPEN_CURRENCIES.map((c) => <span key={c.code} className="rounded-full border border-primary-foreground/25 px-2.5 py-0.5 text-xs font-medium">{cc(c.code)}</span>)}</div>
       </section>
       <Msg msg={msg} />
       {step === "closed" && e && (e.eligible ? (
