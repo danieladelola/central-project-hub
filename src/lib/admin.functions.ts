@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db } from "./db.server";
+import { getSiteRate, toBaseMinor } from "./money";
 
 const id = z.number().int().positive();
 async function adminId() {
@@ -49,7 +50,7 @@ export const adminOverview = createServerFn({ method: "GET" }).handler(async () 
   const currencies = await sql`select currency as name, count(*)::int as value from bank_accounts where status <> 'closed' group by 1 order by 2 desc`;
   const txnStatus = await sql`select status as name, count(*)::int as value from bank_ledger_txns group by 1`;
   const loanStatus = await sql`select status as name, count(*)::int as value from bank_loan_requests group by 1`;
-  const loanTypes = await sql`select loan_type as name, (sum(amount_minor) / 100)::float8 as value from bank_loan_requests where status in ('pending','approved') group by 1`;
+  const loanTypes = await sql`select loan_type as name, (sum(amount_minor) / 100 * ${getSiteRate()})::float8 as value from bank_loan_requests where status in ('pending','approved') group by 1`;
   const cardBrands = await sql`select brand as name, count(*)::int as value from bank_cards where status <> 'deleted' group by 1`;
   const top = await sql`select u.full_name, a.currency, sum(e.amount_minor)::text as bal
     from bank_ledger_entries e join bank_ledger_txns t on t.id = e.txn_id and t.status = 'posted'
@@ -154,7 +155,7 @@ export const adminRecordLoanPayment = createServerFn({ method: "POST" })
     const { BankError } = await lib();
     try {
       return await sql.begin(async (tx: any) => {
-        const r = await applyLoanPayment(tx, { loanId: data.loanId, accountId: data.accountId, mode: data.mode, amountMinor: data.amount != null ? BigInt(Math.round(data.amount * 100)) : undefined, actorId: actor, source: "admin", idempotencyKey: "a:" + data.idempotencyKey });
+        const r = await applyLoanPayment(tx, { loanId: data.loanId, accountId: data.accountId, mode: data.mode, amountMinor: data.amount != null ? toBaseMinor(BigInt(Math.round(data.amount * 100))) : undefined, actorId: actor, source: "admin", idempotencyKey: "a:" + data.idempotencyKey });
         return { ok: true as const, ...r };
       });
     } catch (e) {
@@ -195,7 +196,7 @@ export const adminManualAdjustment = createServerFn({ method: "POST" })
     const { audit, notify, newReference, balancesFor, checkLowBalance } = await lib();
     const { formatMinor } = await import("./money");
     const [w, f = ""] = data.amount.split(".");
-    const amount = BigInt(w ?? "0") * 100n + BigInt((f + "00").slice(0, 2));
+    const amount = toBaseMinor(BigInt(w ?? "0") * 100n + BigInt((f + "00").slice(0, 2))); // typed in the site currency
     if (amount <= 0n) return { ok: false as const, error: "Amount must be greater than zero." };
     return sql.begin(async (tx: any) => {
       const key = "adj:" + data.idempotencyKey;
@@ -324,7 +325,7 @@ export const adminDecideTaxRefund = createServerFn({ method: "POST" })
       }
       const acct = (await tx`select id, account_number from bank_accounts where id = ${r.deposit_account_id} and user_id = ${r.user_id} and currency = 'USD' and status = 'active' for update`)[0];
       if (!acct) return { ok: false as const, error: "The deposit account is no longer active." };
-      const amount = data.amount != null ? BigInt(Math.round(data.amount * 100)) : BigInt(r.amt);
+      const amount = data.amount != null ? toBaseMinor(BigInt(Math.round(data.amount * 100))) : BigInt(r.amt);
       const reference = newReference("IRS");
       const txn = (await tx`insert into bank_ledger_txns (idempotency_key, reference, description, status, created_by, posted_at, kind, to_account_id, amount_minor, currency)
         values (${"taxref:" + r.id}, ${reference}, ${`IRS TREAS 310 TAX REF · ${r.tax_year}`}, 'posted', ${actor}, now(), 'tax_refund', ${acct.id}, ${amount.toString()}, 'USD') returning id`)[0];
@@ -639,7 +640,7 @@ export const adminCreateHold = createServerFn({ method: "POST" })
     const { audit, notify, balancesFor, checkLowBalance } = await lib();
     const { formatMinor } = await import("./money");
     const [w, f = ""] = data.amount.split(".");
-    const amount = BigInt(w ?? "0") * 100n + BigInt((f + "00").slice(0, 2));
+    const amount = toBaseMinor(BigInt(w ?? "0") * 100n + BigInt((f + "00").slice(0, 2))); // typed in the site currency
     if (amount <= 0n) return { ok: false as const, error: "Amount must be greater than zero." };
     return sql.begin(async (tx: any) => {
       const a = (await tx`select id, user_id, currency, status, account_number from bank_accounts where id = ${data.accountId} for update`)[0];

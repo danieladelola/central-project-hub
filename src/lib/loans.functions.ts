@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db } from "./db.server";
+import { formatMinor, toBaseMinor } from "./money";
 
 async function uid() {
   const { requireUserId } = await import("./session.server");
   return requireUserId();
 }
-const toMinor = (n: number) => BigInt(Math.round(n * 100));
+// Amounts are typed in the site currency; stored in base units.
+const toMinor = (n: number) => toBaseMinor(BigInt(Math.round(n * 100)));
 
 export const listMyLoanRequests = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await uid();
@@ -41,9 +43,9 @@ export const requestLoan = createServerFn({ method: "POST" })
     await sql`insert into bank_loan_requests (user_id, loan_type, amount_minor, currency, term_months, purpose, monthly_income_minor, employment)
       values (${userId}, ${data.type}, ${toMinor(data.amount).toString()}, ${data.currency}, ${data.termMonths}, ${data.purpose}, ${toMinor(data.monthlyIncome).toString()}, ${data.employment})`;
     await sql`insert into bank_notifications (user_id, kind, title, body)
-      values (${userId}, 'loan', 'Loan request received', ${`Your ${data.type} loan request for ${data.currency} ${data.amount.toLocaleString()} is under review.`})`.catch(() => {});
+      values (${userId}, 'loan', 'Loan request received', ${`Your ${data.type} loan request for ${formatMinor(toMinor(data.amount), data.currency)} is under review.`})`.catch(() => {});
     if ((await (await import("./settings.server")).getSettings(sql)).notifications.loanAlerts) {
-      await (await import("./mail.server")).sendAdminAlert("New loan request", `A ${data.type} loan request for ${data.currency} ${data.amount.toLocaleString()} (${data.termMonths} months) is awaiting review.`);
+      await (await import("./mail.server")).sendAdminAlert("New loan request", `A ${data.type} loan request for ${formatMinor(toMinor(data.amount), data.currency)} (${data.termMonths} months) is awaiting review.`);
     }
     return { ok: true as const };
   });

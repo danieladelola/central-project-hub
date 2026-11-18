@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { registerUser, resendVerification, PASSWORD_RULES } from "@/lib/auth.functions";
 import { listCountries, listStates } from "@/lib/geo.functions";
 import { CreditCard, PiggyBank, Briefcase, Building2, KeyRound, Eye, EyeOff, ChevronDown, Check, MailCheck, MailX, Lock } from "lucide-react";
+import { cc, currencyName } from "@/lib/money";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
@@ -122,7 +123,7 @@ function RegisterPage() {
         subtitle={<>Your profile for <strong className="text-foreground">{done.email}</strong> is verified and ready.</>}
       >
         <ul className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
-          <li>US Dollar account (USD)</li>
+          <li>{currencyName("USD")} account ({cc("USD")})</li>
         </ul>
         <Button asChild size="lg" className="mt-6 h-11 w-full"><Link to="/login">Sign in</Link></Button>
       </AuthShell>

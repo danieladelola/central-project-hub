@@ -1,3 +1,4 @@
+import { setSiteCurrency } from "./money";
 import { CATEGORIES, SETTINGS_SCHEMA, defaults, type PublicSettings, type Settings } from "./settings-schema";
 
 let cache: { at: number; value: Settings; assets: Record<string, string> } | null = null;
@@ -6,7 +7,7 @@ const TTL = 30_000;
 export function clearSettingsCache() { cache = null; }
 
 async function load(sql: any) {
-  if (cache && Date.now() - cache.at < TTL) return cache;
+  if (cache && Date.now() - cache.at < TTL) { setSiteCurrency(cache.value.general.currency, cache.value.general.exchangeRate); return cache; }
   const value = defaults();
   const rows = await sql`select category, value from bank_settings`;
   for (const r of rows) {
@@ -18,6 +19,7 @@ async function load(sql: any) {
   const assets: Record<string, string> = {};
   for (const a of await sql`select slot, extract(epoch from updated_at)::bigint as v from bank_setting_assets`) assets[a.slot] = `/api/brand/${a.slot}?v=${a.v}`;
   cache = { at: Date.now(), value, assets };
+  setSiteCurrency(value.general.currency, value.general.exchangeRate);
   return cache;
 }
 

@@ -10,7 +10,7 @@ import { AccountPage, Panel, Msg, errText } from "@/components/AccountPage";
 import { TxnTable } from "@/components/DashboardHome";
 import { closeAccount, getAccount, updateAccountSettings } from "@/lib/banking.functions";
 import { cancelClosureRequest, myClosureRequest, requestAccountClosure } from "@/lib/staff.functions";
-import { formatMinor, fmtDate, maskNumber, minorToDecimal, statusTone } from "@/lib/money";
+import { formatMinor, fmtDate, maskNumber, minorToDecimal, statusTone, cc } from "@/lib/money";
 
 export const Route = createFileRoute("/accounts/$accountId")({
   ssr: false,
@@ -54,7 +54,7 @@ function AccountDetail() {
             <dl className="grid gap-3 text-sm sm:grid-cols-3">
               <div><dt className="text-muted-foreground">Holder</dt><dd>{a.holder}</dd></div>
               <div><dt className="text-muted-foreground">Type</dt><dd className="capitalize">{a.type}</dd></div>
-              <div><dt className="text-muted-foreground">Currency</dt><dd>{a.currency}</dd></div>
+              <div><dt className="text-muted-foreground">Currency</dt><dd>{cc(a.currency)}</dd></div>
               <div><dt className="text-muted-foreground">Account number</dt><dd className="flex items-center gap-2 font-mono">{show ? a.accountNumber : maskNumber(a.accountNumber)}
                 <Button size="sm" variant="ghost" onClick={() => setShow(!show)}>{show ? "Hide" : "Reveal"}</Button>
                 <Button size="sm" variant="ghost" onClick={async () => { await navigator.clipboard.writeText(a.accountNumber); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy"}</Button></dd></div>
@@ -73,7 +73,7 @@ function AccountDetail() {
               <Panel title="Account settings">
                 <form onSubmit={onSettings} className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-2"><Label htmlFor="nickname">Nickname</Label><Input id="nickname" name="nickname" defaultValue={a.nickname} maxLength={40} className="h-11" /></div>
-                  <div className="space-y-2"><Label htmlFor="threshold">Low-balance alert ({a.currency}, 0 = off)</Label><Input id="threshold" name="threshold" defaultValue={minorToDecimal(a.threshold)} inputMode="decimal" className="h-11" /></div>
+                  <div className="space-y-2"><Label htmlFor="threshold">Low-balance alert ({cc(a.currency)}, 0 = off)</Label><Input id="threshold" name="threshold" defaultValue={minorToDecimal(a.threshold)} inputMode="decimal" className="h-11" /></div>
                   <div className="flex items-end"><Button type="submit" className="h-11">Save</Button></div>
                 </form>
               </Panel>

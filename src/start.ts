@@ -17,6 +17,18 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Loads the admin-chosen site currency and exchange rate before any page or server function runs,
+// so amounts are converted with the current rate (settings are cached for 30s).
+const siteCurrencyMiddleware = createMiddleware().server(async ({ next }) => {
+  try {
+    const { db } = await import("./lib/db.server");
+    await db();
+  } catch {
+    // Database unavailable: keep the last known currency; pages that need data will report the error.
+  }
+  return next();
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -31,5 +43,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // user-managed Supabase project is connected, no middleware here sets Authorization, and the
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, siteCurrencyMiddleware],
 }));

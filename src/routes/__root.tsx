@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getPublicSettings } from "@/lib/settings.functions";
 import { getMe } from "@/lib/auth.functions";
+import { setSiteCurrency } from "@/lib/money";
 import { SiteSettingsProvider, brandCss, fallbackPublicSettings } from "@/lib/site-settings";
 import type { PublicSettings } from "@/lib/settings-schema";
 
@@ -139,6 +140,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const settings = Route.useLoaderData() ?? fallbackPublicSettings();
+  // Site-wide display currency chosen by admins; set before children render so amounts match on server and browser.
+  setSiteCurrency(settings.general.currency, settings.general.exchangeRate);
 
   return (
     <QueryClientProvider client={queryClient}>

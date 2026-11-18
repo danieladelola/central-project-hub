@@ -115,6 +115,22 @@ export const adminSystemInfo = createServerFn({ method: "GET" }).handler(async (
   };
 });
 
+/** Today's market rate for 1 US Dollar in the chosen currency, to help admins fill the exchange rate. */
+export const adminLiveRate = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ currency: z.enum(["EUR", "GBP"]) }).parse(d))
+  .handler(async ({ data }) => {
+    await adminId();
+    try {
+      const res = await fetch("https://open.er-api.com/v6/latest/USD");
+      const j: any = await res.json().catch(() => null);
+      const rate = Number(j?.rates?.[data.currency]);
+      if (!res.ok || j?.result !== "success" || !Number.isFinite(rate) || rate <= 0) return { ok: false as const, error: "Today's rate is unavailable. Enter it yourself." };
+      return { ok: true as const, rate: Math.round(rate * 10000) / 10000 };
+    } catch {
+      return { ok: false as const, error: "Today's rate is unavailable. Enter it yourself." };
+    }
+  });
+
 export const adminClearSettingsCache = createServerFn({ method: "POST" }).handler(async () => {
   await adminId();
   (await import("./settings.server")).clearSettingsCache();

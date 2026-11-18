@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AccountPage, Panel } from "@/components/AccountPage";
 import { getReceiveDetails } from "@/lib/banking.functions";
+import { cc } from "@/lib/money";
 
 export const Route = createFileRoute("/receive")({
   ssr: false,
@@ -37,8 +38,8 @@ function ReceivePage() {
           </Panel>
           <div className="grid gap-4 md:grid-cols-2">
             {d.accounts.map((a) => {
-              const all = `Account name: ${d.holder}\nAccount number: ${a.accountNumber}\nBank: Universal Crest\nCurrency: ${a.currency}`;
-              const fields: Array<[string, string]> = [["Account name", d.holder], ["Account number", a.accountNumber], ["Bank", "Universal Crest"], ["Currency", a.currency]];
+              const all = `Account name: ${d.holder}\nAccount number: ${a.accountNumber}\nBank: Universal Crest\nCurrency: ${cc(a.currency)}`;
+              const fields: Array<[string, string]> = [["Account name", d.holder], ["Account number", a.accountNumber], ["Bank", "Universal Crest"], ["Currency", cc(a.currency)]];
               return (
                 <section key={a.id} className="overflow-hidden rounded-lg border border-t-4 border-t-primary bg-card shadow-sm">
                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b p-4">

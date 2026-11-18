@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "./db.server";
-import { formatMinor } from "./money";
+import { formatMinor, toBaseMinor } from "./money";
 
 const CURRENCY = z.enum(["USD"]);
 const OPEN_CURRENCY = z.enum(["USD"]);
@@ -219,6 +219,7 @@ const minorFromDecimal = z.string().trim().regex(/^\d{1,13}(\.\d{1,2})?$/, "Ente
 export const updateAccountSettings = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ id, nickname: z.string().trim().min(2).max(40), threshold: minorFromDecimal }).parse(d))
   .handler(async ({ data }) => {
+    data.threshold = toBaseMinor(data.threshold); // typed in the site currency
     const userId = await uid();
     const sql = await db();
     const a = await ownedAccount(sql, userId, data.id);
@@ -508,6 +509,7 @@ export const adminPostAdjustment = createServerFn({ method: "POST" })
     idempotencyKey: z.string().min(8).max(100),
   }).parse(d))
   .handler(async ({ data }) => {
+    data.amount = toBaseMinor(data.amount); // typed in the site currency
     const actor = await adminId();
     const { postAdjustment, BankError } = await lib();
     try {
@@ -547,6 +549,7 @@ export const adminSettlePending = createServerFn({ method: "POST" })
 export const adminPlaceHold = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ accountId: id, amount: minorFromDecimal, reason: z.string().trim().min(3).max(140) }).parse(d))
   .handler(async ({ data }) => {
+    data.amount = toBaseMinor(data.amount); // typed in the site currency
     const actor = await adminId();
     const sql = await db();
     const { audit, checkLowBalance } = await lib();
@@ -612,6 +615,7 @@ export const sendMoney = createServerFn({ method: "POST" })
     idempotencyKey: z.string().min(8).max(100),
   }).parse(d))
   .handler(async ({ data }) => {
+    data.amount = toBaseMinor(data.amount); // typed in the site currency
     const userId = await kycUid();
     if (data.amount <= 0n) return fail("Enter an amount greater than zero.");
     if (data.amount > 100000000n) return fail("Transfers are limited to 1,000,000.00 per transaction.");
@@ -732,6 +736,7 @@ const externalSchema = z.discriminatedUnion("kind", [
 export const sendExternal = createServerFn({ method: "POST" })
   .inputValidator((d) => externalSchema.parse(d))
   .handler(async ({ data }) => {
+    data.amount = toBaseMinor(data.amount); // typed in the site currency
     const userId = await kycUid();
     if (data.amount <= 0n) return fail("Enter an amount greater than zero.");
     if (data.amount > 100000000n) return fail("Transfers are limited to 1,000,000.00 per transaction.");
@@ -816,6 +821,7 @@ export const convertCurrency = createServerFn({ method: "POST" })
     idempotencyKey: z.string().min(8).max(100),
   }).parse(d))
   .handler(async ({ data }) => {
+    data.amount = toBaseMinor(data.amount); // typed in the site currency
     const userId = await kycUid();
     if (data.amount <= 0n) return fail("Enter an amount greater than zero.");
     if (data.amount > 100000000n) return fail("Conversions are limited to 1,000,000.00 per transaction.");

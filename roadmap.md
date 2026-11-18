@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Add app passwords (DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, SMTP_HOST, SMTP_USER, SMTP_PASS) so sign-in, accounts and emails work — waiting on the user
+- [x] Admin can switch website currency (USD/EUR/GBP) with an exchange rate; all amounts convert site-wide
+- [x] Connect the database and email passwords from the project settings file
 - [x] Remove the deliberate per-page wait so pages open as soon as their data is ready; verified login, home and Send Money appear in under a second.
 - [x] Reduce repeated navigation checks and replace visible loading labels without changing banking or authorization rules; navigation, verification and frozen-gate tests pass.
 - [x] Blur Cards, Send Money, Standing Orders, Local Transfer, International Wire and Receive for frozen accounts with a contact-support notice.

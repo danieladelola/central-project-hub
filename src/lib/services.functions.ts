@@ -1,13 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db } from "./db.server";
+import { cc, toBaseMinor } from "./money";
 
 async function uid() {
   const { requireUserId } = await import("./session.server");
   return requireUserId();
 }
 const id = z.number().int().positive();
-const toMinor = (n: number) => BigInt(Math.round(n * 100));
+// Amounts are typed in the site currency; stored in base units.
+const toMinor = (n: number) => toBaseMinor(BigInt(Math.round(n * 100)));
 
 // ---------------- IRS tax refunds ----------------
 export const listMyTaxRefunds = createServerFn({ method: "GET" }).handler(async () => {
@@ -47,7 +49,7 @@ export const requestTaxRefund = createServerFn({ method: "POST" })
     const sql = await db();
     const { notify, audit } = await import("./banking.server");
     const acct = (await sql`select id from bank_accounts where id = ${data.accountId} and user_id = ${userId} and currency = 'USD' and status = 'active'`)[0];
-    if (!acct) return { ok: false as const, error: "Choose one of your active USD accounts for the deposit." };
+    if (!acct) return { ok: false as const, error: `Choose one of your active ${cc("USD")} accounts for the deposit.` };
     const dup = (await sql`select 1 from bank_tax_refunds where user_id = ${userId} and tax_year = ${data.year} and status in ('pending','approved')`)[0];
     if (dup) return { ok: false as const, error: `You already have a ${data.year} refund request.` };
     await sql.begin(async (tx: any) => {

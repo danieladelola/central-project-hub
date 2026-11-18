@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AccountPage, Panel, Msg, errText } from "@/components/AccountPage";
 import { listAccounts, sendExternal } from "@/lib/banking.functions";
-import { formatMinor } from "@/lib/money";
+import { formatMinor, cc, toDisplayMinor } from "@/lib/money";
 
 type Kind = "local" | "wire";
 type Accounts = Awaited<ReturnType<typeof listAccounts>>;
@@ -57,7 +57,7 @@ export function ExternalTransferPage({ kind }: { kind: Kind }) {
     if (wire && !form.country) return setMsg({ ok: false, text: "Choose the recipient's country." });
     if (wire && !form.purpose) return setMsg({ ok: false, text: "Choose the purpose of payment." });
     if (!AMOUNT_RE.test(amount) || toMinor(amount) <= 0n) return setMsg({ ok: false, text: "Enter an amount like 250 or 250.50." });
-    if (toMinor(amount) > BigInt(src.available)) return setMsg({ ok: false, text: "Insufficient available balance." });
+    if (toMinor(amount) > toDisplayMinor(src.available, src.currency)) return setMsg({ ok: false, text: "Insufficient available balance." });
     setStep("confirm");
   }
 
@@ -107,7 +107,7 @@ export function ExternalTransferPage({ kind }: { kind: Kind }) {
           <Panel title="From">
             <Label htmlFor={`${kind}-from`}>From account</Label>
             <select id={`${kind}-from`} value={form.fromAccountId} onChange={set("fromAccountId")} className={`${sel} mt-2`}>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · •••• {a.accountNumber.slice(-4)} · {a.currency}</option>)}
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · •••• {a.accountNumber.slice(-4)} · {cc(a.currency)}</option>)}
             </select>
             {src && <p className="mt-2 text-sm text-muted-foreground">Available balance: <span className="font-medium text-foreground">{formatMinor(src.available, src.currency)}</span></p>}
           </Panel>
@@ -129,7 +129,7 @@ export function ExternalTransferPage({ kind }: { kind: Kind }) {
           </Panel>
           <Panel title="Payment">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="amount">Amount ({src?.currency ?? ""})</Label><Input id="amount" inputMode="decimal" value={form.amount} onChange={set("amount")} placeholder="0.00" className="h-11" required /></div>
+              <div className="space-y-2"><Label htmlFor="amount">Amount ({src ? cc(src.currency) : ""})</Label><Input id="amount" inputMode="decimal" value={form.amount} onChange={set("amount")} placeholder="0.00" className="h-11" required /></div>
               {wire && <div className="space-y-2"><Label htmlFor="purpose">Purpose of payment</Label><select id="purpose" value={form.purpose} onChange={set("purpose")} className={sel} required><option value="">Select purpose</option>{PURPOSES.map((p) => <option key={p}>{p}</option>)}</select></div>}
               <div className="space-y-2 sm:col-span-2"><Label htmlFor="ref">Reference for recipient (optional)</Label><Input id="ref" value={form.reference} onChange={set("reference")} maxLength={140} className="h-11" /></div>
             </div>
@@ -140,7 +140,7 @@ export function ExternalTransferPage({ kind }: { kind: Kind }) {
         <Panel title="Confirm transfer" description="Check every detail. Transfers to other banks can't be recalled once processed.">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted-foreground">From</dt><dd>{src.nickname} · <span className="font-mono">{src.accountNumber}</span></dd></div>
-            <div><dt className="text-muted-foreground">Amount</dt><dd className="text-lg font-semibold">{formatMinor(toMinor(form.amount.trim()), src.currency)}</dd></div>
+            <div><dt className="text-muted-foreground">Amount</dt><dd className="text-lg font-semibold">{formatMinor(toMinor(form.amount.trim()), src.currency, { raw: true })}</dd></div>
             {rows.map(([k, v]) => <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="break-all font-medium">{v}</dd></div>)}
           </dl>
           <form onSubmit={confirm} className="mt-6 space-y-4">

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMinor, fmtDate } from "@/lib/money";
+import { formatMinor, fmtDate, cc, toBaseMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export type LoanStateView = {
@@ -62,10 +62,10 @@ export function LoanServicing({ loanId, currency, term, load, pay, payLabel = "M
   if (!d) return msg ? <p className="text-sm text-destructive">{msg.text}</p> : <div className="h-24 animate-pulse rounded-md bg-muted" />;
   const f = (v: string) => formatMinor(v, currency);
   const s = d.state;
-  const preview = mode === "installment" ? s.nextDueAmount : mode === "payoff" ? s.payoff : amount ? String(Math.round(Number(amount) * 100)) : "0";
+  const preview = mode === "installment" ? s.nextDueAmount : mode === "payoff" ? s.payoff : amount && Number.isFinite(Number(amount)) ? toBaseMinor(BigInt(Math.round(Number(amount) * 100)), currency).toString() : "0";
 
   const submit = async () => {
-    if (!accountId) return setMsg({ ok: false, text: `No active ${currency} account to pay from.` });
+    if (!accountId) return setMsg({ ok: false, text: `No active ${cc(currency)} account to pay from.` });
     const amt = mode === "custom" ? Number(amount) : undefined;
     if (mode === "custom" && (!Number.isFinite(amt) || !amt || amt <= 0)) return setMsg({ ok: false, text: "Enter a valid amount." });
     if (!window.confirm(`Pay ${f(preview)} toward loan #${loanId}?`)) return;
@@ -105,7 +105,7 @@ export function LoanServicing({ loanId, currency, term, load, pay, payLabel = "M
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="space-y-1"><Label className="text-xs">From account</Label>
               <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={accountId ?? ""} onChange={(e) => setAccountId(Number(e.target.value))}>
-                {d.accounts.length === 0 && <option value="">No {currency} account</option>}
+                {d.accounts.length === 0 && <option value="">No {cc(currency)} account</option>}
                 {d.accounts.map((a) => <option key={a.id} value={a.id}>{a.label} · {f(a.available)} available</option>)}
               </select></div>
             <div className="space-y-1"><Label className="text-xs">Amount</Label>
@@ -114,7 +114,7 @@ export function LoanServicing({ loanId, currency, term, load, pay, payLabel = "M
                 <option value="payoff">Pay off in full · {f(s.payoff)}</option>
                 <option value="custom">Other amount</option>
               </select></div>
-            {mode === "custom" && <div className="space-y-1"><Label className="text-xs">Custom amount ({currency})</Label><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className="h-9" /></div>}
+            {mode === "custom" && <div className="space-y-1"><Label className="text-xs">Custom amount ({cc(currency)})</Label><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className="h-9" /></div>}
             <div className="flex items-end"><Button className="w-full" disabled={busy || !accountId} onClick={submit}>{busy ? "Processing…" : `Pay ${f(preview)}`}</Button></div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Payments cover accrued interest first, then reduce the principal. Extra payments shorten the loan.</p>

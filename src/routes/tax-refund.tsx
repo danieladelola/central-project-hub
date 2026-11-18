@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { AccountPage, Panel, Msg, errText } from "@/components/AccountPage";
 import { cancelTaxRefund, listMyTaxRefunds, listMyUsdAccounts, requestTaxRefund } from "@/lib/services.functions";
-import { formatMinor, fmtDate } from "@/lib/money";
+import { formatMinor, fmtDate, cc } from "@/lib/money";
 
 export const Route = createFileRoute("/tax-refund")({
   ssr: false,
@@ -58,16 +58,16 @@ function TaxRefundPage() {
     <AccountPage title="IRS Tax Refund" subtitle="Have your federal tax refund deposited straight into your account." wide>
       <Panel title="New refund request" description="Refunds can be claimed for the last 3 tax years. Only the last 4 digits of your SSN or ITIN are needed. Our team verifies each request before any deposit.">
         {accounts && accounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">You need an active USD account to receive a refund. <Link to="/accounts" className="text-primary underline">Open one in Accounts</Link>.</p>
+          <p className="text-sm text-muted-foreground">You need an active {cc("USD")} account to receive a refund. <Link to="/accounts" className="text-primary underline">Open one in Accounts</Link>.</p>
         ) : (
           <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="year">Tax year</Label><select id="year" name="year" className={sel} defaultValue={year - 1}>{Array.from({ length: 3 }, (_, i) => year - 1 - i).map((y) => <option key={y}>{y}</option>)}</select></div>
             <div className="space-y-2"><Label htmlFor="filing">Filing status</Label><select id="filing" name="filing" className={sel}>{FILING.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
             <div className="space-y-2"><Label htmlFor="ssn">Last 4 of SSN / ITIN</Label><Input id="ssn" name="ssn" inputMode="numeric" maxLength={4} pattern="\d{4}" required className="h-11" autoComplete="off" /></div>
             <div className="space-y-2"><Label htmlFor="form">Return filed</Label><select id="form" name="form" className={sel}><option value="1040">Form 1040</option><option value="1040-SR">Form 1040-SR (65 or older)</option><option value="1040-NR">Form 1040-NR (nonresident)</option><option value="1040-X">Form 1040-X (amended)</option></select></div>
-            <div className="space-y-2"><Label htmlFor="agi">Adjusted gross income (USD)</Label><Input id="agi" name="agi" type="number" min={0} step="0.01" required className="h-11" /></div>
-            <div className="space-y-2"><Label htmlFor="withheld">Federal tax withheld (W-2 box 2, USD)</Label><Input id="withheld" name="withheld" type="number" min={0} step="0.01" required className="h-11" /></div>
-            <div className="space-y-2"><Label htmlFor="amount">Expected refund (USD)</Label><Input id="amount" name="amount" type="number" min={1} step="0.01" required className="h-11" /></div>
+            <div className="space-y-2"><Label htmlFor="agi">Adjusted gross income ({cc("USD")})</Label><Input id="agi" name="agi" type="number" min={0} step="0.01" required className="h-11" /></div>
+            <div className="space-y-2"><Label htmlFor="withheld">Federal tax withheld (W-2 box 2, {cc("USD")})</Label><Input id="withheld" name="withheld" type="number" min={0} step="0.01" required className="h-11" /></div>
+            <div className="space-y-2"><Label htmlFor="amount">Expected refund ({cc("USD")})</Label><Input id="amount" name="amount" type="number" min={1} step="0.01" required className="h-11" /></div>
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="account">Deposit to</Label>
               <select id="account" name="account" className={sel} required disabled={!accounts}>{(accounts ?? []).map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></div>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

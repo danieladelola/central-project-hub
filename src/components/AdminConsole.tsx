@@ -20,7 +20,7 @@ import { AdminSettings } from "@/components/AdminSettings";
 import { LoanServicing, RepaymentBadge } from "@/components/LoanServicing";
 import { adminSettlePending } from "@/lib/banking.functions";
 import { adminAuditLog, adminDecideLoan, adminLoanDetail, adminRecordLoanPayment, adminDecideTaxRefund, adminListTaxRefunds, adminListCards, adminListLoans, adminListTransactions, adminOverview, adminSendNotification, adminSetCardStatus } from "@/lib/admin.functions";
-import { formatMinor, fmtDate, minorToChartNumber } from "@/lib/money";
+import { formatMinor, fmtDate, minorToChartNumber, cc, minorToDecimal } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export const TABS = ["Overview", "Customers", "KYC", "Transactions", "Loans", "Adjustments", "Holds", "Tax refunds", "Cards", "Closures", "Disputes", "Support", "Messages", "Reports", "Staff", "Activity", "Settings"] as const;
@@ -105,11 +105,11 @@ function Overview({ go }: { go: (t: Tab) => void }) {
       <section className="rounded-lg border bg-card p-5">
         <h3 className="font-sans text-lg font-semibold">Total customer deposits</h3>
         {d.deposits.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No posted balances yet.</p> : (
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">{d.deposits.map((x) => <div key={x.currency} className="rounded-md bg-muted/60 p-3"><p className="text-xs text-muted-foreground">{x.currency}</p><p className="font-semibold">{formatMinor(x.total, x.currency)}</p></div>)}</div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">{d.deposits.map((x) => <div key={x.currency} className="rounded-md bg-muted/60 p-3"><p className="text-xs text-muted-foreground">{cc(x.currency)}</p><p className="font-semibold">{formatMinor(x.total, x.currency)}</p></div>)}</div>
         )}
       </section>
       <div className="grid gap-6 lg:grid-cols-3">
-        <ChartCard title="Money in & out · USD · last 30 days" className="lg:col-span-2">
+        <ChartCard title={`Money in & out · ${cc("USD")} · last 30 days`} className="lg:col-span-2">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={arr(d.flow).map((f) => ({ label: f.label, In: minorToChartNumber(f.moneyIn), Out: minorToChartNumber(f.moneyOut) }))}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" /><YAxis tick={{ fontSize: 10 }} stroke="var(--muted-foreground)" width={55} /><Tooltip /><Legend />
@@ -131,7 +131,7 @@ function Overview({ go }: { go: (t: Tab) => void }) {
               <Bar dataKey="customers" name="Customers" fill="var(--primary)" radius={[3, 3, 0, 0]} /><Bar dataKey="accounts" name="Accounts" fill="var(--teal-mid)" radius={[3, 3, 0, 0]} /></BarChart>
           </ResponsiveContainer>
         </ChartCard>
-        <PieCard title="Account currencies" data={arr(d.currencies)} />
+        <PieCard title="Account currencies" data={arr(d.currencies).map((x) => ({ ...x, name: cc(x.name) }))} />
         <PieCard title="Account types" data={arr(d.accountTypes)} />
         <PieCard title="Account status" data={arr(d.accountStatus)} />
         <PieCard title="Card brands" data={arr(d.cardBrands)} />
@@ -312,7 +312,7 @@ function TaxRefunds() {
   const act = async (r: { id: number; amount: string }, decision: "approved" | "rejected") => {
     let amount: number | undefined;
     if (decision === "approved") {
-      const a = window.prompt("Refund amount to deposit (USD). Change it if the IRS adjusted the refund:", (Number(r.amount) / 100).toFixed(2));
+      const a = window.prompt(`Refund amount to deposit (${cc("USD")}). Change it if the IRS adjusted the refund:`, minorToDecimal(r.amount));
       if (a === null) return;
       amount = Number(a);
       if (!Number.isFinite(amount) || amount <= 0) { setMsg("Enter a valid amount."); return; }
@@ -362,7 +362,7 @@ function Cards() {
       {msg && <p className="text-sm">{msg}</p>}
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">No cards issued yet.</p> : rows.map((c) => (
         <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
-          <div className="min-w-0 flex-1"><p className="font-medium capitalize">{c.brand} •••• {c.last4} <span className="text-sm font-normal text-muted-foreground">exp {c.exp} · {c.currency}</span></p><p className="truncate text-xs text-muted-foreground">{c.customer} · {c.email}</p></div>
+          <div className="min-w-0 flex-1"><p className="font-medium capitalize">{c.brand} •••• {c.last4} <span className="text-sm font-normal text-muted-foreground">exp {c.exp} · {cc(c.currency)}</span></p><p className="truncate text-xs text-muted-foreground">{c.customer} · {c.email}</p></div>
           <Badge variant={c.status === "active" ? "outline" : "destructive"} className="capitalize">{c.status}</Badge>
           <Button size="sm" variant="outline" onClick={async () => { try { const r = await set({ data: { id: c.id, status: c.status === "active" ? "frozen" : "active" } }); setMsg(r.ok ? "Done." : r.error); refresh(); } catch (e) { setMsg(err(e)); } }}>{c.status === "active" ? "Freeze" : "Unfreeze"}</Button>
         </div>

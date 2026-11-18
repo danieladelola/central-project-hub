@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AccountPage, Panel, errText } from "@/components/AccountPage";
 import { emailStatement, getStatement, listAccounts } from "@/lib/banking.functions";
-import { formatMinor, fmtDate, minorToDecimal } from "@/lib/money";
+import { formatMinor, fmtDate, minorToDecimal, cc } from "@/lib/money";
 
 export const Route = createFileRoute("/statements")({
   ssr: false,
@@ -76,7 +76,7 @@ function StatementsPage() {
     if (!s) return;
     const rows = [
       ...(s.isDemo ? [["DEMO — FICTIONAL FUNDS — NOT A REAL STATEMENT"]] : []),
-      ["Account holder", s.holder], ["Account", `${s.nickname} (${s.accountNumber})`], ["Currency", s.currency],
+      ["Account holder", s.holder], ["Account", `${s.nickname} (${s.accountNumber})`], ["Currency", cc(s.currency)],
       ["Period (UTC)", `${s.from} to ${s.to}`], ["Opening balance", minorToDecimal(s.opening)], [],
       ["Date", "Description", "Reference", "Debit", "Credit", "Balance"],
       ...s.lines.map((l) => [l.date.slice(0, 10), l.description, l.reference, minorToDecimal(l.debit), minorToDecimal(l.credit), minorToDecimal(l.balance)]),
@@ -93,7 +93,7 @@ function StatementsPage() {
     const m = (v: string) => (v ? minorToDecimal(v) : "");
     doc.setFontSize(16); doc.text(s.isDemo ? "DEMO — FICTIONAL FUNDS — NOT A REAL STATEMENT" : "Universal Crest — Account Statement", 14, 18);
     doc.setFontSize(10);
-    [`Account holder: ${s.holder}`, `Account: ${s.nickname} (${s.accountNumber}) · ${s.type}`, `Currency: ${s.currency}`,
+    [`Account holder: ${s.holder}`, `Account: ${s.nickname} (${s.accountNumber}) · ${s.type}`, `Currency: ${cc(s.currency)}`,
       `Period: ${s.from} to ${s.to} (UTC)`, `Opening balance: ${m(s.opening)}`].forEach((t, i) => doc.text(t, 14, 28 + i * 6));
     autoTable(doc, {
       startY: 60,
@@ -133,7 +133,7 @@ function StatementsPage() {
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="acc">Account</Label>
                 <select id="acc" className="h-11 w-full rounded-md border bg-background px-3 text-sm" value={accountId ?? ""} onChange={(e) => setAccountId(Number(e.target.value))}>
-                  {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · {a.currency} · {a.masked} · {a.holderName}</option>)}
+                  {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · {cc(a.currency)} · {a.masked} · {a.holderName}</option>)}
                 </select>
               </div>
               <div className="space-y-2 sm:col-span-2">
@@ -180,7 +180,7 @@ function StatementsPage() {
               <div><dt className="text-muted-foreground">Account holder</dt><dd>{s.holder}</dd></div>
               <div><dt className="text-muted-foreground">Account</dt><dd>{s.nickname} · <span className="font-mono">{s.accountNumber}</span> · <span className="capitalize">{s.type}</span></dd></div>
               <div><dt className="text-muted-foreground">Period (UTC)</dt><dd>{s.from} to {s.to}</dd></div>
-              <div><dt className="text-muted-foreground">Currency</dt><dd>{s.currency}</dd></div>
+              <div><dt className="text-muted-foreground">Currency</dt><dd>{cc(s.currency)}</dd></div>
             </dl>
             <div className="mt-6 overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">

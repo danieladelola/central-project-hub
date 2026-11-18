@@ -11,10 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AdminSessions } from "@/components/AdminSessions";
 import { errText } from "@/components/AccountPage";
-import { adminChangeOwnPassword, adminClearSettingsCache, adminGetSettings, adminResetSettings, adminSaveSettings, adminSendTestEmail, adminSystemInfo } from "@/lib/settings.functions";
+import { adminChangeOwnPassword, adminClearSettingsCache, adminGetSettings, adminResetSettings, adminSaveSettings, adminSendTestEmail, adminSystemInfo, adminLiveRate } from "@/lib/settings.functions";
 import { getMe } from "@/lib/auth.functions";
 import type { Settings, SettingsCategory } from "@/lib/settings-schema";
 import { cn } from "@/lib/utils";
+import { SITE_CURRENCIES } from "@/lib/money";
 
 type Data = Awaited<ReturnType<typeof adminGetSettings>>;
 type Msg = { ok: boolean; text: string } | null;
@@ -218,11 +219,37 @@ function GeneralForm({ d, onSaved }: P) {
         <Field label="Contact phone"><Input value={v.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
         <Field label="Address" wide><Textarea rows={2} value={v.address} onChange={(e) => set("address", e.target.value)} /></Field>
         <Field label="Timezone"><select className={sel} value={v.timezone} onChange={(e) => set("timezone", e.target.value)}>{["UTC", ...zones.filter((z) => z !== "UTC")].map((z) => <option key={z}>{z}</option>)}</select></Field>
-        <Field label="Default currency"><select className={sel} value={v.currency} onChange={(e) => set("currency", e.target.value as typeof v.currency)}>{["USD"].map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="Website currency" hint="Every amount on the website, statements and emails is shown in this currency."><select className={sel} value={v.currency} onChange={(e) => { const c = e.target.value as typeof v.currency; set("currency", c); if (c === "USD") set("exchangeRate", 1); }}>{SITE_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}</select></Field>
+        {v.currency !== "USD" && <ExchangeRateField currency={v.currency} value={v.exchangeRate} onChange={(n) => set("exchangeRate", n)} />}
         <Field label="Date format"><select className={sel} value={v.dateFormat} onChange={(e) => set("dateFormat", e.target.value as typeof v.dateFormat)}>{["MMM d, yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"].map((c) => <option key={c}>{c}</option>)}</select></Field>
         <Field label="Default language"><select className={sel} value={v.language} onChange={(e) => set("language", e.target.value as typeof v.language)}>{[["en", "English"], ["fr", "French"], ["es", "Spanish"], ["de", "German"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       </Grid>
     </Card>
+  );
+}
+
+function ExchangeRateField({ currency, value, onChange }: { currency: "EUR" | "GBP"; value: number; onChange: (v: number) => void }) {
+  const live = useServerFn(adminLiveRate);
+  const [text, setText] = useState(String(value));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => { setText((t) => (Number(t) === value ? t : String(value))); }, [value]);
+  const name = SITE_CURRENCIES.find((c) => c.code === currency)?.name ?? currency;
+  const sample = Number.isFinite(Number(text)) && Number(text) > 0 ? (1000 * Number(text)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+  const fetchRate = async () => {
+    setBusy(true); setNote(null);
+    try { const r = await live({ data: { currency } }); if (r.ok) { setText(String(r.rate)); onChange(r.rate); setNote("Today's rate filled in. Save to apply."); } else setNote(r.error); }
+    catch (e) { setNote(errText(e)); }
+    setBusy(false);
+  };
+  return (
+    <Field label={`Exchange rate (1 US Dollar = ? ${name})`} hint={sample ? `Example: a balance of $1,000.00 will show as ${currency === "EUR" ? "€" : "£"}${sample}. Customers type amounts in ${name}s.` : "Enter a number above 0."}>
+      <div className="flex gap-2">
+        <Input inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); const n = Number(e.target.value); if (Number.isFinite(n) && n > 0) onChange(n); }} />
+        <Button type="button" variant="outline" onClick={fetchRate} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}Use today's rate</Button>
+      </div>
+      {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+    </Field>
   );
 }
 

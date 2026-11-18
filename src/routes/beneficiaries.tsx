@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { PasswordInput } from "@/components/PasswordInput";
 import { AccountPage, Panel, Msg, errText } from "@/components/AccountPage";
 import { deleteBeneficiary, listBeneficiaries, saveBeneficiary } from "@/lib/banking.functions";
-import { CURRENCY_LIST, fmtDate } from "@/lib/money";
+import { CURRENCY_LIST, fmtDate, cc } from "@/lib/money";
 
 export const Route = createFileRoute("/beneficiaries")({
   ssr: false,
@@ -87,7 +87,7 @@ function BeneficiariesPage() {
                 <div className="space-y-2"><Label htmlFor="bankName">Bank name</Label><Input id="bankName" name="bankName" required defaultValue={cur?.bankName} className="h-11" /></div>
                 <div className="space-y-2"><Label htmlFor="country">Bank country</Label><Input id="country" name="country" required defaultValue={cur?.country} className="h-11" /></div>
                 <div className="space-y-2"><Label htmlFor="currency">Currency</Label>
-                  <select id="currency" name="currency" defaultValue={cur?.currency || "USD"} className="h-11 w-full rounded-md border bg-background px-3 text-sm">{CURRENCY_LIST.map((c) => <option key={c}>{c}</option>)}</select>
+                  <select id="currency" name="currency" defaultValue={cur?.currency || "USD"} className="h-11 w-full rounded-md border bg-background px-3 text-sm">{CURRENCY_LIST.map((c) => <option key={c} value={c}>{cc(c)}</option>)}</select>
                 </div>
               </>
             )}
@@ -118,7 +118,7 @@ function BeneficiariesPage() {
             <li key={b.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-2 p-4 text-sm sm:gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{b.name}{b.nickname && <span className="text-muted-foreground"> · {b.nickname}</span>}</p>
-                <p className="break-words text-muted-foreground"><span className="break-all font-mono">{b.accountIdentifier}</span> · {b.bankName}{b.country && `, ${b.country}`}{b.currency && ` · ${b.currency}`}</p>
+                <p className="break-words text-muted-foreground"><span className="break-all font-mono">{b.accountIdentifier}</span> · {b.bankName}{b.country && `, ${b.country}`}{b.currency && ` · ${cc(b.currency)}`}</p>
                 <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground"><Badge variant="outline">{typeLabel[b.destType]}</Badge> Added {fmtDate(b.createdAt)}</p>
               </div>
               <Button size="icon" variant="ghost" aria-label={`Edit ${b.name}`} onClick={() => startEdit(b)}><Pencil /></Button>

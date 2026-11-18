@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db } from "./db.server";
+import { toBaseMinor } from "./money";
 
 const id = z.number().int().positive();
 async function uid() { const { requireUserId } = await import("./session.server"); return requireUserId(); }
@@ -18,7 +19,7 @@ export const adminSetDailyLimit = createServerFn({ method: "POST" })
     const { audit, notify } = await import("./banking.server");
     const { formatMinor } = await import("./money");
     let minor: bigint | null = null;
-    if (data.amount) { const [w, f = ""] = data.amount.split("."); minor = BigInt(w!) * 100n + BigInt((f + "00").slice(0, 2)); }
+    if (data.amount) { const [w, f = ""] = data.amount.split("."); minor = toBaseMinor(BigInt(w!) * 100n + BigInt((f + "00").slice(0, 2))); } // typed in the site currency
     return sql.begin(async (tx: any) => {
       const a = (await tx`select id, user_id, nickname, currency from bank_accounts where id = ${data.accountId} for update`)[0];
       if (!a) return { ok: false as const, error: "Account not found." };

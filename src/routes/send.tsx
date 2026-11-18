@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AccountPage, Panel, Msg, errText } from "@/components/AccountPage";
 import { listAccounts, lookupRecipient, sendMoney } from "@/lib/banking.functions";
-import { formatMinor } from "@/lib/money";
+import { formatMinor, cc, toDisplayMinor } from "@/lib/money";
 
 export const Route = createFileRoute("/send")({
   ssr: false,
@@ -61,7 +61,7 @@ function SendPage() {
     if (!src) return setMsg({ ok: false, text: "Choose the account to send from." });
     if (!/^\d{10}$/.test(to)) return setMsg({ ok: false, text: "Recipient account numbers are 10 digits." });
     if (!AMOUNT_RE.test(form.amount.trim()) || toMinor(form.amount.trim()) <= 0n) return setMsg({ ok: false, text: "Enter an amount like 25 or 25.50." });
-    if (toMinor(form.amount.trim()) > BigInt(src.available)) return setMsg({ ok: false, text: "Insufficient available balance." });
+    if (toMinor(form.amount.trim()) > toDisplayMinor(src.available, src.currency)) return setMsg({ ok: false, text: "Insufficient available balance." });
     setBusy(true);
     try {
       const r = await lookup({ data: { accountNumber: to, fromAccountId: src.id } });
@@ -103,7 +103,7 @@ function SendPage() {
             <div className="space-y-2">
               <Label htmlFor="from">From account</Label>
                <select id="from" value={form.fromAccountId} onChange={(e) => setForm({ ...form, fromAccountId: Number(e.target.value) })} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
-                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · •••• {a.accountNumber.slice(-4)} · {a.currency}</option>)}
+                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · •••• {a.accountNumber.slice(-4)} · {cc(a.currency)}</option>)}
               </select>
                {src && <p className="text-sm text-muted-foreground">Available balance: <span className="font-medium text-foreground">{formatMinor(src.available, src.currency)}</span></p>}
             </div>
@@ -112,7 +112,7 @@ function SendPage() {
               <Input id="to" inputMode="numeric" maxLength={14} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="10-digit account number" className="h-11 font-mono" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="amount">Amount ({src?.currency ?? "USD"})</Label>
+              <Label htmlFor="amount">Amount ({cc(src?.currency)})</Label>
               <Input id="amount" inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0.00" className="h-11" required />
             </div>
             <div className="space-y-2">
@@ -128,7 +128,7 @@ function SendPage() {
             <div><dt className="text-muted-foreground">Recipient</dt><dd className="font-medium">{recipient.holder}</dd></div>
             <div><dt className="text-muted-foreground">Recipient account</dt><dd className="font-mono">{form.to} <span className="capitalize text-muted-foreground">({recipient.type})</span></dd></div>
             <div><dt className="text-muted-foreground">From</dt><dd>{src.nickname} · <span className="font-mono">{src.accountNumber}</span> · {src.holderName}</dd></div>
-            <div><dt className="text-muted-foreground">Amount</dt><dd className="text-lg font-semibold">{formatMinor(toMinor(form.amount.trim()), src.currency)}</dd></div>
+            <div><dt className="text-muted-foreground">Amount</dt><dd className="text-lg font-semibold">{formatMinor(toMinor(form.amount.trim()), src.currency, { raw: true })}</dd></div>
             {form.description && <div className="sm:col-span-2"><dt className="text-muted-foreground">Description</dt><dd>{form.description}</dd></div>}
           </dl>
           <form onSubmit={confirm} className="mt-6 space-y-4">

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminExportCsv, adminMonthlyReport } from "@/lib/staff.functions";
-import { formatMinor } from "@/lib/money";
+import { formatMinor, cc, minorToDecimal } from "@/lib/money";
 
 type Report = Awaited<ReturnType<typeof adminMonthlyReport>>;
 const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
@@ -39,8 +39,8 @@ export function AdminReports() {
   const reportCsv = () => {
     if (!report) return;
     const lines = [["Metric", "Currency", "Value"], ["New customers", "", report.newCustomers], ["Accounts opened", "", report.accountsOpened], ["Accounts closed", "", report.accountsClosed],
-      ...report.money.flatMap((m) => [["Money in", m.currency, m.moneyIn], ["Money out", m.currency, m.moneyOut], ["Transactions", m.currency, m.txns]]),
-      ...report.loans.flatMap((l) => [["Loans requested", l.currency, `${l.requested} (${l.requestedAmount})`], ["Loans approved", l.currency, `${l.approved} (${l.approvedAmount})`]])];
+      ...report.money.flatMap((m) => [["Money in", cc(m.currency), minorToDecimal(m.moneyIn)], ["Money out", cc(m.currency), minorToDecimal(m.moneyOut)], ["Transactions", cc(m.currency), m.txns]]),
+      ...report.loans.flatMap((l) => [["Loans requested", cc(l.currency), `${l.requested} (${minorToDecimal(l.requestedAmount)})`], ["Loans approved", cc(l.currency), `${l.approved} (${minorToDecimal(l.approvedAmount)})`]])];
     download(`monthly-report-${report.month}.csv`, lines.map((r) => r.join(",")).join("\r\n"));
   };
 
@@ -75,11 +75,11 @@ export function AdminReports() {
             </div>
             <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2">Currency</th><th className="py-2 text-right">Money in</th><th className="py-2 text-right">Money out</th><th className="py-2 text-right">Net</th><th className="py-2 text-right">Transactions</th></tr></thead>
               <tbody>{report.money.length === 0 ? <tr><td colSpan={5} className="py-3 text-muted-foreground">No posted transactions this month.</td></tr> : report.money.map((m) => (
-                <tr key={m.currency} className="border-b last:border-0"><td className="py-2">{m.currency}</td><td className="py-2 text-right">{formatMinor(m.moneyIn, m.currency)}</td><td className="py-2 text-right">{formatMinor(m.moneyOut, m.currency)}</td><td className="py-2 text-right font-medium">{formatMinor((BigInt(m.moneyIn) - BigInt(m.moneyOut)).toString(), m.currency)}</td><td className="py-2 text-right">{m.txns}</td></tr>
+                <tr key={m.currency} className="border-b last:border-0"><td className="py-2">{cc(m.currency)}</td><td className="py-2 text-right">{formatMinor(m.moneyIn, m.currency)}</td><td className="py-2 text-right">{formatMinor(m.moneyOut, m.currency)}</td><td className="py-2 text-right font-medium">{formatMinor((BigInt(m.moneyIn) - BigInt(m.moneyOut)).toString(), m.currency)}</td><td className="py-2 text-right">{m.txns}</td></tr>
               ))}</tbody></table>
             <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2">Loans</th><th className="py-2 text-right">Requested</th><th className="py-2 text-right">Requested amount</th><th className="py-2 text-right">Approved</th><th className="py-2 text-right">Approved amount</th></tr></thead>
               <tbody>{report.loans.length === 0 ? <tr><td colSpan={5} className="py-3 text-muted-foreground">No loan requests this month.</td></tr> : report.loans.map((l) => (
-                <tr key={l.currency} className="border-b last:border-0"><td className="py-2">{l.currency}</td><td className="py-2 text-right">{l.requested}</td><td className="py-2 text-right">{formatMinor(l.requestedAmount, l.currency)}</td><td className="py-2 text-right">{l.approved}</td><td className="py-2 text-right">{formatMinor(l.approvedAmount, l.currency)}</td></tr>
+                <tr key={l.currency} className="border-b last:border-0"><td className="py-2">{cc(l.currency)}</td><td className="py-2 text-right">{l.requested}</td><td className="py-2 text-right">{formatMinor(l.requestedAmount, l.currency)}</td><td className="py-2 text-right">{l.approved}</td><td className="py-2 text-right">{formatMinor(l.approvedAmount, l.currency)}</td></tr>
               ))}</tbody></table>
           </div>
         )}

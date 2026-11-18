@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { AccountPage, Panel } from "@/components/AccountPage";
 import { listAccounts, listTransactions } from "@/lib/banking.functions";
-import { formatMinor, txnStatusBadge } from "@/lib/money";
+import { formatMinor, txnStatusBadge, cc } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DISPUTE_REASONS, cancelDispute, fileDispute, myDisputes } from "@/lib/safety.functions";
@@ -52,7 +52,7 @@ function TransactionsPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2"><Label htmlFor="tx-account">Account</Label><select id="tx-account" className={`${sel} w-full`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             <option value="">All accounts</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · {a.currency}</option>)}
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} · {cc(a.currency)}</option>)}
           </select></div>
           <div className="space-y-2"><Label htmlFor="tx-status">Status</Label><select id="tx-status" className={`${sel} w-full`} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
             <option value="all">All statuses</option><option value="posted">Received / Sent</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option>

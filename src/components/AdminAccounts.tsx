@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   adminListUserAccounts, adminPlaceHold, adminPostAdjustment, adminReleaseHold, adminSetAccountStatus, adminSettlePending,
 } from "@/lib/banking.functions";
-import { formatMinor, statusTone } from "@/lib/money";
+import { formatMinor, statusTone, cc } from "@/lib/money";
 import { adminSetDailyLimit, getDailyLimits } from "@/lib/safety.functions";
 import { errText } from "@/components/AccountPage";
 
@@ -48,7 +48,7 @@ export function AdminAccounts({ userId }: { userId: number }) {
       {d.accounts.map((a) => (
         <div key={a.id} className="space-y-3 rounded-md border p-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{a.nickname}</span><span className="text-muted-foreground">{a.type} · {a.currency} · {a.masked}</span>
+            <span className="font-medium">{a.nickname}</span><span className="text-muted-foreground">{a.type} · {cc(a.currency)} · {a.masked}</span>
             <Badge variant={statusTone[a.status]} className="capitalize">{a.status}</Badge>
             <span className="w-full sm:ml-auto sm:w-auto">Current {formatMinor(a.current, a.currency)} · Available {formatMinor(a.available, a.currency)}</span>
           </div>
@@ -68,7 +68,7 @@ export function AdminAccounts({ userId }: { userId: number }) {
                 const f = new FormData(e.currentTarget);
                 const form = e.currentTarget;
                 const dir = String(f.get("direction"));
-                if (!window.confirm(`${dir === "credit" ? "Add" : "Take out"} ${f.get("amount")} ${a.currency} ${dir === "credit" ? "to" : "from"} ${a.nickname}?`)) return;
+                if (!window.confirm(`${dir === "credit" ? "Add" : "Take out"} ${f.get("amount")} ${cc(a.currency)} ${dir === "credit" ? "to" : "from"} ${a.nickname}?`)) return;
                 run(async () => {
                   const r = await post({ data: { accountId: a.id, amount: String(f.get("amount")), direction: dir as "credit", description: String(f.get("description")), status: f.get("status") as "posted", idempotencyKey: String(f.get("key")) } });
                   if (r.ok) form.reset();

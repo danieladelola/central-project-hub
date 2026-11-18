@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { AccountPage, Panel, Msg, errText } from "@/components/AccountPage";
 import { listAccounts } from "@/lib/banking.functions";
 import { listStandingOrders, createStandingOrder, updateStandingOrder } from "@/lib/standing-orders.functions";
-import { formatMinor } from "@/lib/money";
+import { formatMinor, cc } from "@/lib/money";
 
 export const Route = createFileRoute("/standing-orders")({
   ssr: false,
@@ -79,7 +79,7 @@ function StandingOrdersPage() {
           <div className="space-y-1.5"><Label>From account</Label>
             <select className={sel} value={form.fromAccountId} onChange={(e) => setForm({ ...form, fromAccountId: Number(e.target.value) })}>
               {accounts.length === 0 && <option value={0}>No active account</option>}
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} {a.masked} · {a.currency}</option>)}
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname} {a.masked} · {cc(a.currency)}</option>)}
             </select></div>
           <div className="space-y-1.5"><Label>Recipient account number</Label>
             <Input inputMode="numeric" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="10 digits" /></div>

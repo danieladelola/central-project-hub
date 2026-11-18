@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountPage, errText } from "@/components/AccountPage";
 import { cardFeeAccounts, createCard, listCards, revealCard, setCardStatus } from "@/lib/cards.functions";
-import { formatMinor } from "@/lib/money";
+import { formatMinor, cc } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/cards")({
@@ -210,7 +210,7 @@ function CreateDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpen
             <div className="flex justify-between font-medium"><span>Virtual card creation fee</span><span>$5.00</span></div>
           </div>
           {!accounts ? <PagePlaceholder /> : accounts.length === 0 ? (
-            <p className="text-sm text-destructive">You need an active USD account to pay the card fee.</p>
+            <p className="text-sm text-destructive">You need an active {cc("USD")} account to pay the card fee.</p>
           ) : (
             <div className="space-y-2">
               <Label htmlFor="fee-acc">Pay from</Label>

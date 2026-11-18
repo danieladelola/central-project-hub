@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AccountPage, Panel, errText } from "@/components/AccountPage";
 import { listMyLoanRequests, requestLoan } from "@/lib/loans.functions";
-import { formatMinor, fmtDate } from "@/lib/money";
+import { formatMinor, fmtDate, cc } from "@/lib/money";
 
 export const Route = createFileRoute("/loan-request")({
   ssr: false,
@@ -47,11 +47,11 @@ function LoanRequestPage() {
           <div className="space-y-2"><Label htmlFor="type">Loan type</Label><select id="type" className={sel} value={f.type} onChange={up("type")}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           <div className="grid grid-cols-[1fr_7rem] gap-2">
             <div className="space-y-2"><Label htmlFor="amount">Amount</Label><Input id="amount" type="number" min={500} step="0.01" required value={f.amount} onChange={up("amount")} className="h-11" /></div>
-            <div className="space-y-2"><Label htmlFor="cur">Currency</Label><select id="cur" className={sel} value={f.currency} onChange={up("currency")}>{["USD"].map((c) => <option key={c}>{c}</option>)}</select></div>
+            <div className="space-y-2"><Label htmlFor="cur">Currency</Label><select id="cur" className={sel} value={f.currency} onChange={up("currency")}>{["USD"].map((c) => <option key={c} value={c}>{cc(c)}</option>)}</select></div>
           </div>
           <div className="space-y-2"><Label htmlFor="term">Repayment term</Label><select id="term" className={sel} value={f.termMonths} onChange={up("termMonths")}>{[6, 12, 24, 36, 48, 60, 84, 120, 180, 240, 360].map((m) => <option key={m} value={m}>{m < 24 ? `${m} months` : `${m / 12} years`}</option>)}</select></div>
           <div className="space-y-2"><Label htmlFor="emp">Employment status</Label><select id="emp" className={sel} value={f.employment} onChange={up("employment")}>{EMPLOY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-          <div className="space-y-2"><Label htmlFor="inc">Monthly income ({f.currency})</Label><Input id="inc" type="number" min={0} step="0.01" required value={f.monthlyIncome} onChange={up("monthlyIncome")} className="h-11" /></div>
+          <div className="space-y-2"><Label htmlFor="inc">Monthly income ({cc(f.currency)})</Label><Input id="inc" type="number" min={0} step="0.01" required value={f.monthlyIncome} onChange={up("monthlyIncome")} className="h-11" /></div>
           <div className="space-y-2 sm:col-span-2"><Label htmlFor="purpose">Purpose of the loan</Label><textarea id="purpose" required minLength={10} maxLength={1000} rows={3} value={f.purpose} onChange={up("purpose")} className="w-full rounded-md border bg-background p-3 text-sm" /></div>
           <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
             <Button type="submit" className="h-11" disabled={busy}>{busy ? "Submitting…" : "Submit request"}</Button>

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { adminCreateHold, adminListHolds, adminReleaseHoldWithReason, adminSearchAccounts } from "@/lib/admin.functions";
-import { formatMinor, fmtDate } from "@/lib/money";
+import { formatMinor, fmtDate, cc, minorToDecimal } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -52,7 +52,7 @@ export function AdminHolds() {
     if (reason.trim().length < 10) return setMsg({ ok: false, text: "Give an internal reason of at least 10 characters." });
     const d = days.trim() ? Number(days) : undefined;
     if (d !== undefined && (!Number.isInteger(d) || d < 1 || d > 365)) return setMsg({ ok: false, text: "Auto-release must be 1–365 days, or leave it empty." });
-    const shown = formatMinor(String(Math.round(Number(amount) * 100)), acct.currency);
+    const shown = formatMinor(String(Math.round(Number(amount) * 100)), acct.currency, { raw: true });
     if (!window.confirm(`Place a hold of ${shown} on ${acct.customer}'s account ••••${acct.number.slice(-4)}?`)) return;
     setBusy(true); setMsg(null);
     try {
@@ -112,9 +112,9 @@ export function AdminHolds() {
                 <select className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
                   {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </select></div>
-              <div className="space-y-1"><Label>Amount ({acct.currency})</Label>
+              <div className="space-y-1"><Label>Amount ({cc(acct.currency)})</Label>
                 <div className="flex gap-2"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
-                  <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => setAmount((Math.max(0, Number(acct.available)) / 100).toFixed(2))}>All available</Button></div></div>
+                  <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => setAmount(minorToDecimal(String(Math.max(0, Number(acct.available))), acct.currency))}>All available</Button></div></div>
               <div className="space-y-1"><Label>Auto-release after (days, optional)</Label><Input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} placeholder="No expiry" /></div>
               <div className="space-y-1 sm:col-span-3"><Label>Internal reason (staff only, required)</Label><Textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Mobile check deposit #1182 pending clearance." /></div>
               <div className="space-y-1 sm:col-span-3"><Label>Message to customer (optional)</Label><Input value={customerNote} maxLength={200} onChange={(e) => setCustomerNote(e.target.value)} placeholder="e.g. Pending verification of a recent deposit" /></div>

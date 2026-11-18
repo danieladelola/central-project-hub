@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "./db.server";
+import { toBaseMinor } from "./money";
 
 async function uid() {
   const { requireVerifiedUserId } = await import("./session.server");
@@ -42,7 +43,7 @@ export const createStandingOrder = createServerFn({ method: "POST" })
     const u = (await sql`select pin_hash from bank_users where id = ${userId}`)[0];
     if (!u?.pin_hash || !(await bcrypt.compare(data.pin, u.pin_hash))) return fail("Incorrect PIN.");
     const [w = "0", f = ""] = data.amount.split(".");
-    const minor = BigInt(w) * 100n + BigInt((f + "00").slice(0, 2));
+    const minor = toBaseMinor(BigInt(w) * 100n + BigInt((f + "00").slice(0, 2))); // typed in the site currency
     if (minor <= 0n) return fail("Enter an amount greater than zero.");
     if (minor > 100000000n) return fail("Standing orders are limited to 1,000,000.00 per payment.");
     const src = (await sql`select id, currency, status from bank_accounts where id = ${data.fromAccountId} and user_id = ${userId}`)[0];

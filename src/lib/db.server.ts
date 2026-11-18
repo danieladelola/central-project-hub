@@ -446,5 +446,8 @@ async function setup() {
 export async function db() {
   if (!schemaReady) schemaReady = setup().catch((e) => { schemaReady = null; throw e; });
   await schemaReady;
-  return getSql();
+  const sql = getSql();
+  // Keeps the site-wide display currency current for emails and notices (settings are cached 30s).
+  try { await (await import("./settings.server")).getSettings(sql); } catch { /* keep last known currency */ }
+  return sql;
 }

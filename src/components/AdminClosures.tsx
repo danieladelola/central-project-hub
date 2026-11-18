@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { adminDecideClosure, adminListClosures } from "@/lib/staff.functions";
-import { formatMinor, fmtDate } from "@/lib/money";
+import { formatMinor, fmtDate, cc } from "@/lib/money";
 
 type Status = "pending" | "approved" | "rejected" | "cancelled" | "all";
 type Row = Awaited<ReturnType<typeof adminListClosures>>[number];
@@ -46,7 +46,7 @@ export function AdminClosures() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{r.customer} <span className="text-sm font-normal text-muted-foreground">· {r.email}</span></p>
-                    <p className="text-sm text-muted-foreground">{r.nickname} ••••{r.number.slice(-4)} · {r.currency} · requested {fmtDate(r.createdAt)}</p>
+                    <p className="text-sm text-muted-foreground">{r.nickname} ••••{r.number.slice(-4)} · {cc(r.currency)} · requested {fmtDate(r.createdAt)}</p>
                   </div>
                   <Badge variant={r.status === "pending" ? "secondary" : "outline"} className="capitalize">{r.status === "approved" ? "closed" : r.status}</Badge>
                 </div>

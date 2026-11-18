@@ -6,7 +6,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCashflow, getDashboard } from "@/lib/banking.functions";
-import { formatMinor, fmtDate, minorToChartNumber, statusTone, txnStatusBadge } from "@/lib/money";
+import { formatMinor, fmtDate, minorToChartNumber, statusTone, txnStatusBadge, cc } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 type Dash = Awaited<ReturnType<typeof getDashboard>>;
@@ -117,7 +117,7 @@ export function DashboardHome() {
             <h3 id="flow-h" className="mr-auto font-sans text-lg font-semibold">Money in &amp; out</h3>
             {currencies.length > 1 && (
               <select aria-label="Currency" value={cur ?? ""} onChange={(e) => setCur(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm">
-                {currencies.map((c) => <option key={c}>{c}</option>)}
+                {currencies.map((c) => <option key={c} value={c}>{cc(c)}</option>)}
               </select>
             )}
             <select aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value) as Days)} className="h-9 rounded-md border bg-background px-2 text-sm">
@@ -127,8 +127,8 @@ export function DashboardHome() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {(d.monthly.length ? d.monthly : [{ currency: cur ?? "USD", moneyIn: "0", moneyOut: "0" }]).map((m) => (
               <div key={m.currency} className="grid grid-cols-2 gap-3 sm:col-span-2">
-                <div className="rounded-md bg-muted/60 p-3"><p className="flex items-center gap-1 text-xs text-muted-foreground"><ArrowDownLeft className="size-3" /> In this month · {m.currency}</p><p className="mt-1 font-semibold">{money(m.moneyIn, m.currency)}</p></div>
-                <div className="rounded-md bg-muted/60 p-3"><p className="flex items-center gap-1 text-xs text-muted-foreground"><ArrowUpRight className="size-3" /> Out this month · {m.currency}</p><p className="mt-1 font-semibold">{money(m.moneyOut, m.currency)}</p></div>
+                <div className="rounded-md bg-muted/60 p-3"><p className="flex items-center gap-1 text-xs text-muted-foreground"><ArrowDownLeft className="size-3" /> In this month · {cc(m.currency)}</p><p className="mt-1 font-semibold">{money(m.moneyIn, m.currency)}</p></div>
+                <div className="rounded-md bg-muted/60 p-3"><p className="flex items-center gap-1 text-xs text-muted-foreground"><ArrowUpRight className="size-3" /> Out this month · {cc(m.currency)}</p><p className="mt-1 font-semibold">{money(m.moneyOut, m.currency)}</p></div>
               </div>
             ))}
           </div>

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { adminListAdjustments, adminManualAdjustment, adminSearchAccounts } from "@/lib/admin.functions";
-import { formatMinor, fmtDate } from "@/lib/money";
+import { formatMinor, fmtDate, cc } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES: Array<{ value: string; label: string; dir: "credit" | "debit"; memo: string }> = [
@@ -55,7 +55,7 @@ export function AdminAdjustments() {
     if (!acct) return;
     if (!/^\d{1,13}(\.\d{1,2})?$/.test(amount.trim()) || Number(amount) <= 0) return setMsg({ ok: false, text: "Enter an amount like 100 or 100.50." });
     if (reason.trim().length < 10) return setMsg({ ok: false, text: "Give an internal reason of at least 10 characters." });
-    const shown = formatMinor(String(Math.round(Number(amount) * 100)), acct.currency);
+    const shown = formatMinor(String(Math.round(Number(amount) * 100)), acct.currency, { raw: true });
     if (!window.confirm(`${direction === "credit" ? "CREDIT" : "DEBIT"} ${shown} ${direction === "credit" ? "to" : "from"} ${acct.customer}'s account ••••${acct.number.slice(-4)}?\n\nThis posts immediately and cannot be edited. A reversal requires an opposite adjustment.`)) return;
     setBusy(true); setMsg(null);
     try {
@@ -108,7 +108,7 @@ export function AdminAdjustments() {
               <div className="flex gap-2">{(["credit", "debit"] as const).map((d) => (
                 <Button key={d} type="button" variant={direction === d ? (d === "debit" ? "destructive" : "default") : "outline"} className="flex-1 capitalize" onClick={() => setDirection(d)}>{d === "credit" ? "Credit (add money)" : "Debit (remove money)"}</Button>
               ))}</div></div>
-            <div className="space-y-1"><Label>Amount ({acct.currency})</Label><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /></div>
+            <div className="space-y-1"><Label>Amount ({cc(acct.currency)})</Label><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" /></div>
             <div className="space-y-1"><Label>Statement description (customer sees this)</Label><Input value={memo} maxLength={80} onChange={(e) => setMemo(e.target.value)} /></div>
             <div className="space-y-1 sm:col-span-2"><Label>Internal reason (staff only, required)</Label><Textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Ticket #142 — duplicate card fee charged on 3 Oct, refunded after review." /></div>
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={notifyCustomer} onChange={(e) => setNotifyCustomer(e.target.checked)} /> Notify the customer</label>

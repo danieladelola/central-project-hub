@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowRightLeft, BadgePercent, Bell, CreditCard, Globe2, Headphones, LineChart, ShieldCheck, Smartphone, UserPlus, Zap, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cc, currencyName, getSiteCurrency, getSiteRate } from "@/lib/money";
 import { SiteHeader, SiteFooter, SectionHead, Eyebrow, CtaBand, Reveal } from "@/components/site/Site";
 import hero from "@/assets/hero.jpg";
 import about from "@/assets/about-new.jpg";
@@ -44,6 +45,7 @@ const benefits = [
   { icon: <ShieldCheck />, title: "Bank-level security" },
 ];
 
+// Indicative rates per 1 US Dollar; the table is re-based on the admin-chosen site currency.
 const rates = [
   { name: "US Dollar", code: "USD", flag: "us", rate: "1.0000", change: "+0.00%" },
   { name: "Euro", code: "EUR", flag: "eu", rate: "0.9214", change: "+0.18%" },
@@ -51,6 +53,15 @@ const rates = [
   { name: "Japanese Yen", code: "JPY", flag: "jp", rate: "149.32", change: "+0.24%" },
   { name: "Canadian Dollar", code: "CAD", flag: "ca", rate: "1.3642", change: "-0.06%" },
 ];
+
+/** Rates re-based on the site currency: units of each currency per 1 site-currency unit. */
+function siteRates() {
+  const base = getSiteCurrency() === "USD" ? 1 : getSiteRate();
+  return rates.map((r) => {
+    const v = Number(r.rate) / base;
+    return r.code === getSiteCurrency() ? { ...r, rate: "1.0000", change: "+0.00%" } : { ...r, rate: v >= 100 ? v.toFixed(2) : v.toFixed(4) };
+  });
+}
 
 const testimonials = [
   { q: "Opening my account took minutes, and transfers to my family abroad arrive the same day.", n: "Adaeze O.", r: "Personal customer" },
@@ -93,7 +104,7 @@ function Index() {
         </div>
         <div className="relative border-t border-ink-foreground/10 animate-hero-rise" style={{ animationDelay: "0.95s" }}>
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-ink-foreground/40">USD accounts · Bank-grade security · 24/7 support</p>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-ink-foreground/40">{cc("USD")} accounts · Bank-grade security · 24/7 support</p>
             <div className="flex items-center gap-3 opacity-50">
               <span className="h-1 w-1 rounded-full bg-gold" />
               <span className="h-1 w-1 rounded-full bg-ink-foreground" />
@@ -209,15 +220,15 @@ function Index() {
           <div className="max-w-3xl">
             <p className="text-[11px] font-extrabold uppercase text-market-primary">Exchange rates</p>
             <h2 id="exchange-heading" className="mt-4 font-market text-3xl font-extrabold leading-tight sm:text-4xl md:text-5xl">Exchange money worldwide<br className="hidden sm:block" /> with low fees</h2>
-            <p className="mt-4 max-w-2xl text-sm text-market-muted sm:text-base">Indicative rates against the US Dollar. Final rates are confirmed at the time of transfer.</p>
+            <p className="mt-4 max-w-2xl text-sm text-market-muted sm:text-base">Indicative rates against the {currencyName("USD")}. Final rates are confirmed at the time of transfer.</p>
           </div>
           <div className="mt-10 overflow-x-auto rounded-lg border border-market-border bg-market-surface">
-            <table aria-label="Indicative exchange rates against the US Dollar" className="w-full min-w-[38rem] border-collapse text-left text-sm">
+            <table aria-label={`Indicative exchange rates against the ${currencyName("USD")}`} className="w-full min-w-[38rem] border-collapse text-left text-sm">
               <thead className="border-b border-market-border text-[10px] font-bold uppercase text-market-muted">
                 <tr><th scope="col" className="px-5 py-5 sm:px-8">Currency</th><th scope="col" className="px-5 py-5 text-right sm:px-8">Rate</th><th scope="col" className="px-5 py-5 text-right sm:px-8">Change (24h)</th><th scope="col" className="px-5 py-5 text-right sm:px-8">Action</th></tr>
               </thead>
               <tbody>
-                {rates.map((r) => (
+                {siteRates().map((r) => (
                   <tr key={r.code} className="border-b border-market-border transition-colors last:border-0 hover:bg-market/50 motion-reduce:transition-none">
                     <td className="px-5 py-6 sm:px-8"><div className="flex items-center gap-4"><img src={`https://flagcdn.com/w80/${r.flag}.png`} srcSet={`https://flagcdn.com/w160/${r.flag}.png 2x`} width={40} height={40} alt={`${r.name} flag`} loading="lazy" className="h-10 w-10 shrink-0 rounded-full border border-market-border object-cover" /><div><p className="font-bold">{r.name}</p><p className="mt-0.5 text-xs text-market-muted">{r.code}</p></div></div></td>
                     <td className="px-5 py-6 text-right font-bold tabular-nums sm:px-8">{r.rate}</td>
